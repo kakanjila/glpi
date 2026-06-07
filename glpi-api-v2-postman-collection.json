@@ -1,0 +1,803 @@
+{
+  "info": {
+    "name": "GLPI HL API v2.3",
+    "_postman_id": "glpi-hl-api-v2",
+    "description": "Collection complète de l'API HL (Haute Ligne) v2 de GLPI.\n\nBase URL: http://localhost/glpi_copie/public/api.php/v2.3\n\n## Authentification\n1. Créer un OAuth Client dans GLPI (Configuration > Clients OAuth)\n2. Activer les grants: password, scope: api\n3. Appeler POST /token pour obtenir access_token\n4. Coller access_token dans la variable d'environnement `access_token`\n\n⚠ Le client_secret N'EST PAS le Bearer token. Il sert uniquement à s'authentifier sur /token.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost/glpi_copie/public/api.php/v2.3",
+      "type": "string"
+    },
+    {
+      "key": "access_token",
+      "value": "",
+      "description": "JWT access_token obtenu via POST /token — PAS le client_secret",
+      "type": "string"
+    },
+    {
+      "key": "client_id",
+      "value": "",
+      "description": "Client ID affiché sur la fiche OAuth Client dans GLPI",
+      "type": "string"
+    },
+    {
+      "key": "client_secret",
+      "value": "",
+      "description": "Client Secret affiché sur la fiche OAuth Client dans GLPI",
+      "type": "string"
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{access_token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "01 - Authentification",
+      "description": "Obtention du JWT access_token via OAuth 2.0. Utilise grant_type=password (plus simple). Le token dure 1h.",
+      "item": [
+        {
+          "name": "Obtenir token (password grant)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var json = pm.response.json();",
+                  "if (json.access_token) {",
+                  "    pm.collectionVariables.set('access_token', json.access_token);",
+                  "    console.log('Token enregistré: ' + json.access_token.substring(0,30) + '...');",
+                  "} else {",
+                  "    console.error('Pas de token. Réponse: ' + JSON.stringify(json));",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "basic",
+              "basic": [
+                { "key": "username", "value": "{{client_id}}", "type": "string" },
+                { "key": "password", "value": "{{client_secret}}", "type": "string" }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/x-www-form-urlencoded" }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "grant_type", "value": "password" },
+                { "key": "username", "value": "glpi" },
+                { "key": "password", "value": "glpi" },
+                { "key": "scope", "value": "api" }
+              ]
+            },
+            "url": {
+              "raw": "http://localhost/glpi_copie/public/api.php/token",
+              "protocol": "http",
+              "host": ["localhost"],
+              "path": ["glpi_copie", "public", "api.php", "token"]
+            },
+            "description": "Appel OAuth password grant. Retourne access_token (JWT), token_type, expires_in, refresh_token.\n\nPrérequis:\n- Créer un OAuth client dans GLPI avec grant=password et scope=api\n- Remplir les variables client_id et client_secret\n\nLe script Test enregistre automatiquement l'access_token dans la variable de collection."
+          }
+        },
+        {
+          "name": "Rafraichir token (refresh_token grant)",
+          "request": {
+            "auth": {
+              "type": "basic",
+              "basic": [
+                { "key": "username", "value": "{{client_id}}", "type": "string" },
+                { "key": "password", "value": "{{client_secret}}", "type": "string" }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/x-www-form-urlencoded" }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "grant_type", "value": "refresh_token" },
+                { "key": "refresh_token", "value": "METTRE_LE_REFRESH_TOKEN_ICI" }
+              ]
+            },
+            "url": {
+              "raw": "http://localhost/glpi_copie/public/api.php/token",
+              "protocol": "http",
+              "host": ["localhost"],
+              "path": ["glpi_copie", "public", "api.php", "token"]
+            }
+          }
+        },
+        {
+          "name": "Infos session courante",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/session",
+              "host": ["{{base_url}}"],
+              "path": ["session"]
+            },
+            "description": "Retourne les informations de la session en cours (utilisateur connecté, entité, profil, etc.)"
+          }
+        },
+        {
+          "name": "Arbre des entités (session)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/Session/EntityTree",
+              "host": ["{{base_url}}"],
+              "path": ["Session", "EntityTree"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 - Assets",
+      "description": "Gestion des assets. Préfixe: /Assets\nTypes valides: Computer, Monitor, Printer, Phone, Peripheral, NetworkEquipment, SoftwareLicense, Appliance, Unmanaged, Cluster, Line, DCRoom, PDU, Rack, Enclosure, PassiveDCEquipment, Cable, Socket, DatabaseInstance",
+      "item": [
+        {
+          "name": "Liste tous les types d'assets",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/Assets/", "host": ["{{base_url}}"], "path": ["Assets", ""] }
+          }
+        },
+        {
+          "name": "Liste globale (tous types mélangés)",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/Assets/Global", "host": ["{{base_url}}"], "path": ["Assets", "Global"] }
+          }
+        },
+        {
+          "name": "Lister les computers",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/Assets/Computer",
+              "host": ["{{base_url}}"],
+              "path": ["Assets", "Computer"],
+              "query": [
+                { "key": "limit", "value": "50", "disabled": true },
+                { "key": "offset", "value": "0", "disabled": true },
+                { "key": "filter", "value": "name==*mon-pc*", "disabled": true, "description": "RSQL filter" },
+                { "key": "sort", "value": "name", "disabled": true },
+                { "key": "order", "value": "ASC", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Obtenir un computer par ID",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/Assets/Computer/1", "host": ["{{base_url}}"], "path": ["Assets", "Computer", "1"] }
+          }
+        },
+        {
+          "name": "Créer un computer",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"PC-TEST-001\",\n  \"serial\": \"SN-12345\",\n  \"comment\": \"Créé via API v2\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/Assets/Computer", "host": ["{{base_url}}"], "path": ["Assets", "Computer"] }
+          }
+        },
+        {
+          "name": "Modifier un computer",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"PC-TEST-001-UPDATED\",\n  \"comment\": \"Modifié via API v2\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/Assets/Computer/1", "host": ["{{base_url}}"], "path": ["Assets", "Computer", "1"] }
+          }
+        },
+        {
+          "name": "Supprimer un computer",
+          "request": {
+            "method": "DELETE",
+            "url": { "raw": "{{base_url}}/Assets/Computer/1", "host": ["{{base_url}}"], "path": ["Assets", "Computer", "1"] }
+          }
+        },
+        {
+          "name": "Lister les écrans (Monitor)",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/Assets/Monitor", "host": ["{{base_url}}"], "path": ["Assets", "Monitor"] }
+          }
+        },
+        {
+          "name": "Lister les imprimantes (Printer)",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/Assets/Printer", "host": ["{{base_url}}"], "path": ["Assets", "Printer"] }
+          }
+        },
+        {
+          "name": "Lister les téléphones (Phone)",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/Assets/Phone", "host": ["{{base_url}}"], "path": ["Assets", "Phone"] }
+          }
+        },
+        {
+          "name": "Lister les équipements réseau (NetworkEquipment)",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/Assets/NetworkEquipment", "host": ["{{base_url}}"], "path": ["Assets", "NetworkEquipment"] }
+          }
+        },
+        {
+          "name": "Lister les périphériques (Peripheral)",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/Assets/Peripheral", "host": ["{{base_url}}"], "path": ["Assets", "Peripheral"] }
+          }
+        },
+        {
+          "name": "Infocom d'un asset",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/Assets/Computer/1/Infocom", "host": ["{{base_url}}"], "path": ["Assets", "Computer", "1", "Infocom"] }
+          }
+        },
+        {
+          "name": "Logiciels installés sur un asset",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/Assets/Computer/1/SoftwareInstallation", "host": ["{{base_url}}"], "path": ["Assets", "Computer", "1", "SoftwareInstallation"] }
+          }
+        },
+        {
+          "name": "Logiciels (Software)",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/Assets/Software", "host": ["{{base_url}}"], "path": ["Assets", "Software"] }
+          }
+        },
+        {
+          "name": "Versions d'un logiciel",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/Assets/Software/1/Version", "host": ["{{base_url}}"], "path": ["Assets", "Software", "1", "Version"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 - Assistance (ITIL)",
+      "description": "Gestion des tickets, problèmes, changements. Préfixe: /Assistance\nTypes valides: Ticket, Problem, Change",
+      "item": [
+        {
+          "name": "Lister les tickets",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/Assistance/Ticket",
+              "host": ["{{base_url}}"],
+              "path": ["Assistance", "Ticket"],
+              "query": [
+                { "key": "limit", "value": "50", "disabled": true },
+                { "key": "offset", "value": "0", "disabled": true },
+                { "key": "filter", "value": "status==1", "disabled": true, "description": "1=Nouveau, 2=En cours, 5=Résolu, 6=Clos" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Obtenir un ticket",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/Assistance/Ticket/1", "host": ["{{base_url}}"], "path": ["Assistance", "Ticket", "1"] }
+          }
+        },
+        {
+          "name": "Créer un ticket",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Problème PC bureau 101\",\n  \"content\": \"Le PC ne démarre plus depuis ce matin.\",\n  \"type\": 1,\n  \"status\": 1,\n  \"urgency\": 3,\n  \"impact\": 3,\n  \"priority\": 3\n}"
+            },
+            "url": { "raw": "{{base_url}}/Assistance/Ticket", "host": ["{{base_url}}"], "path": ["Assistance", "Ticket"] }
+          }
+        },
+        {
+          "name": "Modifier un ticket",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": 5,\n  \"solution\": {\n    \"content\": \"Réinstallation du système d'exploitation.\"\n  }\n}"
+            },
+            "url": { "raw": "{{base_url}}/Assistance/Ticket/1", "host": ["{{base_url}}"], "path": ["Assistance", "Ticket", "1"] }
+          }
+        },
+        {
+          "name": "Supprimer un ticket",
+          "request": {
+            "method": "DELETE",
+            "url": { "raw": "{{base_url}}/Assistance/Ticket/1", "host": ["{{base_url}}"], "path": ["Assistance", "Ticket", "1"] }
+          }
+        },
+        {
+          "name": "Timeline d'un ticket (tout)",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/Assistance/Ticket/1/Timeline", "host": ["{{base_url}}"], "path": ["Assistance", "Ticket", "1", "Timeline"] }
+          }
+        },
+        {
+          "name": "Tâches d'un ticket",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/Assistance/Ticket/1/Timeline/Task", "host": ["{{base_url}}"], "path": ["Assistance", "Ticket", "1", "Timeline", "Task"] }
+          }
+        },
+        {
+          "name": "Validations d'un ticket",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/Assistance/Ticket/1/Timeline/Validation", "host": ["{{base_url}}"], "path": ["Assistance", "Ticket", "1", "Timeline", "Validation"] }
+          }
+        },
+        {
+          "name": "Lister les problèmes",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/Assistance/Problem", "host": ["{{base_url}}"], "path": ["Assistance", "Problem"] }
+          }
+        },
+        {
+          "name": "Créer un problème",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Panne réseau récurrente\",\n  \"content\": \"Coupures réseau tous les jours à 14h.\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/Assistance/Problem", "host": ["{{base_url}}"], "path": ["Assistance", "Problem"] }
+          }
+        },
+        {
+          "name": "Lister les changements",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/Assistance/Change", "host": ["{{base_url}}"], "path": ["Assistance", "Change"] }
+          }
+        },
+        {
+          "name": "Créer un changement",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Migration serveur de fichiers\",\n  \"content\": \"Migration vers nouveau NAS.\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/Assistance/Change", "host": ["{{base_url}}"], "path": ["Assistance", "Change"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 - Administration",
+      "description": "Gestion des utilisateurs, groupes, entités, profils. Préfixe: /Administration",
+      "item": [
+        {
+          "name": "Lister les utilisateurs",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/Administration/User", "host": ["{{base_url}}"], "path": ["Administration", "User"] }
+          }
+        },
+        {
+          "name": "Utilisateur connecté (me)",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/Administration/User/Me", "host": ["{{base_url}}"], "path": ["Administration", "User", "Me"] }
+          }
+        },
+        {
+          "name": "Obtenir un utilisateur par ID",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/Administration/User/2", "host": ["{{base_url}}"], "path": ["Administration", "User", "2"] }
+          }
+        },
+        {
+          "name": "Obtenir un utilisateur par login",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/Administration/User/username/glpi", "host": ["{{base_url}}"], "path": ["Administration", "User", "username", "glpi"] }
+          }
+        },
+        {
+          "name": "Créer un utilisateur",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"jdupont\",\n  \"realname\": \"Dupont\",\n  \"firstname\": \"Jean\",\n  \"password\": \"Motdepasse123!\",\n  \"password2\": \"Motdepasse123!\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/Administration/User", "host": ["{{base_url}}"], "path": ["Administration", "User"] }
+          }
+        },
+        {
+          "name": "Modifier un utilisateur",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"realname\": \"Dupont-Martin\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/Administration/User/2", "host": ["{{base_url}}"], "path": ["Administration", "User", "2"] }
+          }
+        },
+        {
+          "name": "Supprimer un utilisateur",
+          "request": {
+            "method": "DELETE",
+            "url": { "raw": "{{base_url}}/Administration/User/2", "host": ["{{base_url}}"], "path": ["Administration", "User", "2"] }
+          }
+        },
+        {
+          "name": "Lister les groupes",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/Administration/Group", "host": ["{{base_url}}"], "path": ["Administration", "Group"] }
+          }
+        },
+        {
+          "name": "Créer un groupe",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Equipe support N1\"\n}" },
+            "url": { "raw": "{{base_url}}/Administration/Group", "host": ["{{base_url}}"], "path": ["Administration", "Group"] }
+          }
+        },
+        {
+          "name": "Lister les entités",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/Administration/Entity", "host": ["{{base_url}}"], "path": ["Administration", "Entity"] }
+          }
+        },
+        {
+          "name": "Lister les profils",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/Administration/Profile", "host": ["{{base_url}}"], "path": ["Administration", "Profile"] }
+          }
+        },
+        {
+          "name": "Items utilisés par l'utilisateur courant",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/Administration/User/Me/UsedItem", "host": ["{{base_url}}"], "path": ["Administration", "User", "Me", "UsedItem"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 - Management",
+      "description": "Gestion documentaire. Préfixe: /Management\nTypes: Document, Contract, Certificate, Budget, Line, License, SoftwareLicense, Contact, Supplier",
+      "item": [
+        {
+          "name": "Lister les contrats",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/Management/Contract", "host": ["{{base_url}}"], "path": ["Management", "Contract"] }
+          }
+        },
+        {
+          "name": "Obtenir un contrat",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/Management/Contract/1", "host": ["{{base_url}}"], "path": ["Management", "Contract", "1"] }
+          }
+        },
+        {
+          "name": "Créer un contrat",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Contrat maintenance 2025\",\n  \"num\": \"CTR-001\"\n}" },
+            "url": { "raw": "{{base_url}}/Management/Contract", "host": ["{{base_url}}"], "path": ["Management", "Contract"] }
+          }
+        },
+        {
+          "name": "Lister les documents",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/Management/Document", "host": ["{{base_url}}"], "path": ["Management", "Document"] }
+          }
+        },
+        {
+          "name": "Télécharger un document",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/Management/Document/1/Download", "host": ["{{base_url}}"], "path": ["Management", "Document", "1", "Download"] }
+          }
+        },
+        {
+          "name": "Lister les budgets",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/Management/Budget", "host": ["{{base_url}}"], "path": ["Management", "Budget"] }
+          }
+        },
+        {
+          "name": "Lister les fournisseurs (Supplier)",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/Management/Supplier", "host": ["{{base_url}}"], "path": ["Management", "Supplier"] }
+          }
+        },
+        {
+          "name": "Lister les contacts",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/Management/Contact", "host": ["{{base_url}}"], "path": ["Management", "Contact"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 - Tools (CRUD générique)",
+      "description": "Endpoint générique pour tous les itemtypes non couverts par les contrôleurs dédiés. Préfixe: /Tools\nExemples: ITILCategory, Ticket, Problem, Change, Computer, Monitor, Printer...",
+      "item": [
+        {
+          "name": "Lister les types disponibles (Tools)",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/Tools/", "host": ["{{base_url}}"], "path": ["Tools", ""] }
+          }
+        },
+        {
+          "name": "Lister - Exemple: Computer",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/Tools/Computer", "host": ["{{base_url}}"], "path": ["Tools", "Computer"] }
+          }
+        },
+        {
+          "name": "Obtenir un item - Exemple: Computer/1",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/Tools/Computer/1", "host": ["{{base_url}}"], "path": ["Tools", "Computer", "1"] }
+          }
+        },
+        {
+          "name": "Créer - Exemple: Computer",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"PC-VIA-TOOLS\"\n}" },
+            "url": { "raw": "{{base_url}}/Tools/Computer", "host": ["{{base_url}}"], "path": ["Tools", "Computer"] }
+          }
+        },
+        {
+          "name": "Modifier - Exemple: Computer/1",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"PC-VIA-TOOLS-MODIF\"\n}" },
+            "url": { "raw": "{{base_url}}/Tools/Computer/1", "host": ["{{base_url}}"], "path": ["Tools", "Computer", "1"] }
+          }
+        },
+        {
+          "name": "Supprimer - Exemple: Computer/1",
+          "request": {
+            "method": "DELETE",
+            "url": { "raw": "{{base_url}}/Tools/Computer/1", "host": ["{{base_url}}"], "path": ["Tools", "Computer", "1"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 - Setup",
+      "description": "Configuration GLPI. Préfixe: /Setup\nTypes: OAuthClient, Webhook, WebhookCategory, EntityConfig, NotificationSetting...",
+      "item": [
+        {
+          "name": "Lister les types de configuration",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/Setup/", "host": ["{{base_url}}"], "path": ["Setup", ""] }
+          }
+        },
+        {
+          "name": "Lister les clients OAuth",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/Setup/OAuthClient", "host": ["{{base_url}}"], "path": ["Setup", "OAuthClient"] }
+          }
+        },
+        {
+          "name": "Obtenir la configuration (Config)",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/Setup/Config", "host": ["{{base_url}}"], "path": ["Setup", "Config"] }
+          }
+        },
+        {
+          "name": "Config par contexte",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/Setup/Config/core", "host": ["{{base_url}}"], "path": ["Setup", "Config", "core"] }
+          }
+        },
+        {
+          "name": "Lister les webhooks",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/Setup/Webhook", "host": ["{{base_url}}"], "path": ["Setup", "Webhook"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 - Knowledgebase",
+      "description": "Base de connaissances. Préfixe: /Knowledgebase",
+      "item": [
+        {
+          "name": "Lister les articles",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/Knowledgebase/Article", "host": ["{{base_url}}"], "path": ["Knowledgebase", "Article"] }
+          }
+        },
+        {
+          "name": "Obtenir un article",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/Knowledgebase/Article/1", "host": ["{{base_url}}"], "path": ["Knowledgebase", "Article", "1"] }
+          }
+        },
+        {
+          "name": "Créer un article",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Comment réinitialiser un PC\",\n  \"answer\": \"Appuyer sur le bouton d'alimentation 10 secondes.\",\n  \"is_faq\": false\n}" },
+            "url": { "raw": "{{base_url}}/Knowledgebase/Article", "host": ["{{base_url}}"], "path": ["Knowledgebase", "Article"] }
+          }
+        },
+        {
+          "name": "Modifier un article",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"is_faq\": true\n}" },
+            "url": { "raw": "{{base_url}}/Knowledgebase/Article/1", "host": ["{{base_url}}"], "path": ["Knowledgebase", "Article", "1"] }
+          }
+        },
+        {
+          "name": "Supprimer un article",
+          "request": {
+            "method": "DELETE",
+            "url": { "raw": "{{base_url}}/Knowledgebase/Article/1", "host": ["{{base_url}}"], "path": ["Knowledgebase", "Article", "1"] }
+          }
+        },
+        {
+          "name": "Lister les catégories KB",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/Knowledgebase/Category", "host": ["{{base_url}}"], "path": ["Knowledgebase", "Category"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 - Project",
+      "description": "Gestion de projets. Préfixe: /Project",
+      "item": [
+        {
+          "name": "Lister les projets",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/Project/", "host": ["{{base_url}}"], "path": ["Project", ""] }
+          }
+        },
+        {
+          "name": "Obtenir un projet",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/Project/1", "host": ["{{base_url}}"], "path": ["Project", "1"] }
+          }
+        },
+        {
+          "name": "Créer un projet",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Migration infrastructure 2025\",\n  \"content\": \"Remplacement de tous les équipements.\"\n}" },
+            "url": { "raw": "{{base_url}}/Project/", "host": ["{{base_url}}"], "path": ["Project", ""] }
+          }
+        },
+        {
+          "name": "Modifier un projet",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"percent_done\": 50\n}" },
+            "url": { "raw": "{{base_url}}/Project/1", "host": ["{{base_url}}"], "path": ["Project", "1"] }
+          }
+        },
+        {
+          "name": "Supprimer un projet",
+          "request": {
+            "method": "DELETE",
+            "url": { "raw": "{{base_url}}/Project/1", "host": ["{{base_url}}"], "path": ["Project", "1"] }
+          }
+        },
+        {
+          "name": "Lister les tâches de projet",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/Project/Task", "host": ["{{base_url}}"], "path": ["Project", "Task"] }
+          }
+        },
+        {
+          "name": "Créer une tâche de projet",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Audit du parc existant\",\n  \"projects_id\": 1\n}" },
+            "url": { "raw": "{{base_url}}/Project/Task", "host": ["{{base_url}}"], "path": ["Project", "Task"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 - Status",
+      "description": "Vérification de l'état du système (ne nécessite pas d'authentification).",
+      "item": [
+        {
+          "name": "Statut de tous les services",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/status/all", "host": ["{{base_url}}"], "path": ["status", "all"] }
+          }
+        },
+        {
+          "name": "Liste des services de statut",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/status", "host": ["{{base_url}}"], "path": ["status"] }
+          }
+        }
+      ]
+    }
+  ]
+}

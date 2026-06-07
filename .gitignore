@@ -1,0 +1,25 @@
+# Composer / PHP
+/vendor/
+/files/
+.env
+/.idea/
+/.vscode/
+*.log
+*.cache
+tmp/
+cache/
+web/cache/
+
+# Node
+/node_modules/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+/logs/
+
+# Ignore user-specific config
+config/config_db.php
+config/_config.php

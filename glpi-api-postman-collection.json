@@ -1,0 +1,562 @@
+{
+  "info": {
+    "_postman_id": "6e3b1780-6c7f-4d1e-8b8f-8d2d61f2a7e1",
+    "name": "GLPI API - Local Complete",
+    "description": "Collection Postman complete pour tester les endpoints REST principaux de GLPI en local.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Authentification",
+      "item": [
+        {
+          "name": "1 - Init Session",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Content-Type", "value": "application/json", "type": "text" },
+              { "key": "Authorization", "value": "user_token {{userToken}}", "type": "text" },
+              { "key": "App-Token", "value": "{{appToken}}", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/apirest.php/initSession",
+              "host": ["{{baseUrl}}"],
+              "path": ["apirest.php", "initSession"]
+            },
+            "description": "Ouvre une session GLPI et enregistre automatiquement sessionToken dans la collection Postman."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "var data = {};",
+                  "try {",
+                  "  data = pm.response.json();",
+                  "} catch (e) {",
+                  "  pm.test('Response is valid JSON', function () {",
+                  "    throw new Error('Response is not valid JSON');",
+                  "  });",
+                  "}",
+                  "",
+                  "if (data.session_token) {",
+                  "  pm.collectionVariables.set('sessionToken', data.session_token);",
+                  "}",
+                  "",
+                  "pm.test('session_token is present', function () {",
+                  "  pm.expect(data.session_token).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "2 - Kill Session",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Content-Type", "value": "application/json", "type": "text" },
+              { "key": "Session-Token", "value": "{{sessionToken}}", "type": "text" },
+              { "key": "App-Token", "value": "{{appToken}}", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/apirest.php/killSession",
+              "host": ["{{baseUrl}}"],
+              "path": ["apirest.php", "killSession"]
+            },
+            "description": "Ferme la session GLPI active."
+          },
+          "response": []
+        },
+        {
+          "name": "3 - Lost Password Request",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json", "type": "text" },
+              { "key": "App-Token", "value": "{{appToken}}", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{userEmail}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/apirest.php/lostPassword",
+              "host": ["{{baseUrl}}"],
+              "path": ["apirest.php", "lostPassword"]
+            },
+            "description": "Demande de reinitialisation du mot de passe pour un compte GLPI."
+          },
+          "response": []
+        },
+        {
+          "name": "4 - Lost Password Reset",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json", "type": "text" },
+              { "key": "App-Token", "value": "{{appToken}}", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{userEmail}}\",\n  \"password_forget_token\": \"{{passwordResetToken}}\",\n  \"password\": \"{{newPassword}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/apirest.php/lostPassword",
+              "host": ["{{baseUrl}}"],
+              "path": ["apirest.php", "lostPassword"]
+            },
+            "description": "Validation du reset de mot de passe via token."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Session et Profil",
+      "item": [
+        {
+          "name": "5 - Get My Profiles",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Content-Type", "value": "application/json", "type": "text" },
+              { "key": "Session-Token", "value": "{{sessionToken}}", "type": "text" },
+              { "key": "App-Token", "value": "{{appToken}}", "type": "text" }
+            ],
+            "url": { "raw": "{{baseUrl}}/apirest.php/getMyProfiles", "host": ["{{baseUrl}}"], "path": ["apirest.php", "getMyProfiles"] },
+            "description": "Profils associes a l'utilisateur connecte."
+          },
+          "response": []
+        },
+        {
+          "name": "6 - Get Active Profile",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Content-Type", "value": "application/json", "type": "text" },
+              { "key": "Session-Token", "value": "{{sessionToken}}", "type": "text" },
+              { "key": "App-Token", "value": "{{appToken}}", "type": "text" }
+            ],
+            "url": { "raw": "{{baseUrl}}/apirest.php/getActiveProfile", "host": ["{{baseUrl}}"], "path": ["apirest.php", "getActiveProfile"] },
+            "description": "Profil actif courant."
+          },
+          "response": []
+        },
+        {
+          "name": "7 - Change Active Profile",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json", "type": "text" },
+              { "key": "Session-Token", "value": "{{sessionToken}}", "type": "text" },
+              { "key": "App-Token", "value": "{{appToken}}", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"profiles_id\": {{profileId}}\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/apirest.php/changeActiveProfile", "host": ["{{baseUrl}}"], "path": ["apirest.php", "changeActiveProfile"] },
+            "description": "Change le profil actif."
+          },
+          "response": []
+        },
+        {
+          "name": "8 - Get My Entities",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Content-Type", "value": "application/json", "type": "text" },
+              { "key": "Session-Token", "value": "{{sessionToken}}", "type": "text" },
+              { "key": "App-Token", "value": "{{appToken}}", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/apirest.php/getMyEntities?is_recursive={{isRecursive}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["apirest.php", "getMyEntities"],
+              "query": [
+                { "key": "is_recursive", "value": "{{isRecursive}}" }
+              ]
+            },
+            "description": "Entites rattachees a l'utilisateur."
+          },
+          "response": []
+        },
+        {
+          "name": "9 - Get Active Entities",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Content-Type", "value": "application/json", "type": "text" },
+              { "key": "Session-Token", "value": "{{sessionToken}}", "type": "text" },
+              { "key": "App-Token", "value": "{{appToken}}", "type": "text" }
+            ],
+            "url": { "raw": "{{baseUrl}}/apirest.php/getActiveEntities", "host": ["{{baseUrl}}"], "path": ["apirest.php", "getActiveEntities"] },
+            "description": "Entite active courante."
+          },
+          "response": []
+        },
+        {
+          "name": "10 - Change Active Entities",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json", "type": "text" },
+              { "key": "Session-Token", "value": "{{sessionToken}}", "type": "text" },
+              { "key": "App-Token", "value": "{{appToken}}", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"entities_id\": {{entityId}},\n  \"is_recursive\": {{isRecursive}}\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/apirest.php/changeActiveEntities", "host": ["{{baseUrl}}"], "path": ["apirest.php", "changeActiveEntities"] },
+            "description": "Change l'entite active et le mode recursif."
+          },
+          "response": []
+        },
+        {
+          "name": "11 - Get Full Session",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Content-Type", "value": "application/json", "type": "text" },
+              { "key": "Session-Token", "value": "{{sessionToken}}", "type": "text" },
+              { "key": "App-Token", "value": "{{appToken}}", "type": "text" }
+            ],
+            "url": { "raw": "{{baseUrl}}/apirest.php/getFullSession", "host": ["{{baseUrl}}"], "path": ["apirest.php", "getFullSession"] },
+            "description": "Donnees completes de la session."
+          },
+          "response": []
+        },
+        {
+          "name": "12 - Get GLPI Config",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Content-Type", "value": "application/json", "type": "text" },
+              { "key": "Session-Token", "value": "{{sessionToken}}", "type": "text" },
+              { "key": "App-Token", "value": "{{appToken}}", "type": "text" }
+            ],
+            "url": { "raw": "{{baseUrl}}/apirest.php/getGlpiConfig", "host": ["{{baseUrl}}"], "path": ["apirest.php", "getGlpiConfig"] },
+            "description": "Configuration generale de GLPI."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "CRUD Objets",
+      "item": [
+        {
+          "name": "13 - Get an Item",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Content-Type", "value": "application/json", "type": "text" },
+              { "key": "Session-Token", "value": "{{sessionToken}}", "type": "text" },
+              { "key": "App-Token", "value": "{{appToken}}", "type": "text" }
+            ],
+            "url": { "raw": "{{baseUrl}}/apirest.php/{{itemtype}}/{{itemId}}", "host": ["{{baseUrl}}"], "path": ["apirest.php", "{{itemtype}}", "{{itemId}}"] },
+            "description": "Recupere un objet par type et identifiant."
+          },
+          "response": []
+        },
+        {
+          "name": "14 - Get All Items",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Content-Type", "value": "application/json", "type": "text" },
+              { "key": "Session-Token", "value": "{{sessionToken}}", "type": "text" },
+              { "key": "App-Token", "value": "{{appToken}}", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/apirest.php/{{itemtype}}?range={{rangeStart}}-{{rangeEnd}}&get_hateoas=false",
+              "host": ["{{baseUrl}}"],
+              "path": ["apirest.php", "{{itemtype}}"],
+              "query": [
+                { "key": "range", "value": "{{rangeStart}}-{{rangeEnd}}" },
+                { "key": "get_hateoas", "value": "false" }
+              ]
+            },
+            "description": "Liste les objets d'un itemtype."
+          },
+          "response": []
+        },
+        {
+          "name": "15 - Get Sub Items",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Content-Type", "value": "application/json", "type": "text" },
+              { "key": "Session-Token", "value": "{{sessionToken}}", "type": "text" },
+              { "key": "App-Token", "value": "{{appToken}}", "type": "text" }
+            ],
+            "url": { "raw": "{{baseUrl}}/apirest.php/{{itemtype}}/{{itemId}}/{{subItemtype}}", "host": ["{{baseUrl}}"], "path": ["apirest.php", "{{itemtype}}", "{{itemId}}", "{{subItemtype}}"] },
+            "description": "Recupere les sous-objets lies a un objet."
+          },
+          "response": []
+        },
+        {
+          "name": "16 - Get Multiple Items",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Content-Type", "value": "application/json", "type": "text" },
+              { "key": "Session-Token", "value": "{{sessionToken}}", "type": "text" },
+              { "key": "App-Token", "value": "{{appToken}}", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/apirest.php/getMultipleItems?items[0][itemtype]={{itemtype}}&items[0][items_id]={{itemId}}&items[1][itemtype]=Ticket&items[1][items_id]={{secondItemId}}&get_hateoas=false",
+              "host": ["{{baseUrl}}"],
+              "path": ["apirest.php", "getMultipleItems"],
+              "query": [
+                { "key": "items[0][itemtype]", "value": "{{itemtype}}" },
+                { "key": "items[0][items_id]", "value": "{{itemId}}" },
+                { "key": "items[1][itemtype]", "value": "Ticket" },
+                { "key": "items[1][items_id]", "value": "{{secondItemId}}" },
+                { "key": "get_hateoas", "value": "false" }
+              ]
+            },
+            "description": "Recupere plusieurs objets heterogenes."
+          },
+          "response": []
+        },
+        {
+          "name": "17 - Add Item(s)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json", "type": "text" },
+              { "key": "Session-Token", "value": "{{sessionToken}}", "type": "text" },
+              { "key": "App-Token", "value": "{{appToken}}", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"input\": [\n    {\n      \"name\": \"API Demo Item\"\n    }\n  ]\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/apirest.php/{{itemtype}}", "host": ["{{baseUrl}}"], "path": ["apirest.php", "{{itemtype}}"] },
+            "description": "Cree un ou plusieurs objets."
+          },
+          "response": []
+        },
+        {
+          "name": "18 - Update Item(s)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json", "type": "text" },
+              { "key": "Session-Token", "value": "{{sessionToken}}", "type": "text" },
+              { "key": "App-Token", "value": "{{appToken}}", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"input\": {\n    \"id\": {{itemId}},\n    \"name\": \"API Demo Updated\"\n  }\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/apirest.php/{{itemtype}}/{{itemId}}", "host": ["{{baseUrl}}"], "path": ["apirest.php", "{{itemtype}}", "{{itemId}}"] },
+            "description": "Met a jour un objet."
+          },
+          "response": []
+        },
+        {
+          "name": "19 - Delete Item(s)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Content-Type", "value": "application/json", "type": "text" },
+              { "key": "Session-Token", "value": "{{sessionToken}}", "type": "text" },
+              { "key": "App-Token", "value": "{{appToken}}", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"input\": [\n    {\n      \"id\": {{itemId}}\n    }\n  ],\n  \"force_purge\": true\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/apirest.php/{{itemtype}}/{{itemId}}", "host": ["{{baseUrl}}"], "path": ["apirest.php", "{{itemtype}}", "{{itemId}}"] },
+            "description": "Supprime un ou plusieurs objets."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Recherche",
+      "item": [
+        {
+          "name": "20 - List Search Options",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Content-Type", "value": "application/json", "type": "text" },
+              { "key": "Session-Token", "value": "{{sessionToken}}", "type": "text" },
+              { "key": "App-Token", "value": "{{appToken}}", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/apirest.php/listSearchOptions/{{itemtype}}?raw=false",
+              "host": ["{{baseUrl}}"],
+              "path": ["apirest.php", "listSearchOptions", "{{itemtype}}"],
+              "query": [
+                { "key": "raw", "value": "false" }
+              ]
+            },
+            "description": "Liste les colonnes disponibles pour la recherche."
+          },
+          "response": []
+        },
+        {
+          "name": "21 - Search Items",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Content-Type", "value": "application/json", "type": "text" },
+              { "key": "Session-Token", "value": "{{sessionToken}}", "type": "text" },
+              { "key": "App-Token", "value": "{{appToken}}", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/apirest.php/search/{{itemtype}}?criteria[0][field]={{searchField}}&criteria[0][searchtype]={{searchType}}&criteria[0][value]={{searchValue}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["apirest.php", "search", "{{itemtype}}"],
+              "query": [
+                { "key": "criteria[0][field]", "value": "{{searchField}}" },
+                { "key": "criteria[0][searchtype]", "value": "{{searchType}}" },
+                { "key": "criteria[0][value]", "value": "{{searchValue}}" }
+              ]
+            },
+            "description": "Recherche avancee avec criteres."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Actions Massives",
+      "item": [
+        {
+          "name": "22 - Get Massive Actions (Type)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Content-Type", "value": "application/json", "type": "text" },
+              { "key": "Session-Token", "value": "{{sessionToken}}", "type": "text" },
+              { "key": "App-Token", "value": "{{appToken}}", "type": "text" }
+            ],
+            "url": { "raw": "{{baseUrl}}/apirest.php/getMassiveActions/{{itemtype}}", "host": ["{{baseUrl}}"], "path": ["apirest.php", "getMassiveActions", "{{itemtype}}"] },
+            "description": "Actions massives disponibles pour un type."
+          },
+          "response": []
+        },
+        {
+          "name": "23 - Get Massive Actions (Item)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Content-Type", "value": "application/json", "type": "text" },
+              { "key": "Session-Token", "value": "{{sessionToken}}", "type": "text" },
+              { "key": "App-Token", "value": "{{appToken}}", "type": "text" }
+            ],
+            "url": { "raw": "{{baseUrl}}/apirest.php/getMassiveActions/{{itemtype}}/{{itemId}}", "host": ["{{baseUrl}}"], "path": ["apirest.php", "getMassiveActions", "{{itemtype}}", "{{itemId}}"] },
+            "description": "Actions massives disponibles pour un item."
+          },
+          "response": []
+        },
+        {
+          "name": "24 - Get Massive Action Parameters",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Content-Type", "value": "application/json", "type": "text" },
+              { "key": "Session-Token", "value": "{{sessionToken}}", "type": "text" },
+              { "key": "App-Token", "value": "{{appToken}}", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/apirest.php/getMassiveActionParameters/{{itemtype}}/{{massiveAction}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["apirest.php", "getMassiveActionParameters", "{{itemtype}}", "{{massiveAction}}"]
+            },
+            "description": "Parametres attendus pour une action massive."
+          },
+          "response": []
+        },
+        {
+          "name": "25 - Apply Massive Action",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json", "type": "text" },
+              { "key": "Session-Token", "value": "{{sessionToken}}", "type": "text" },
+              { "key": "App-Token", "value": "{{appToken}}", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ids\": [{{itemId}}],\n  \"input\": {\n    \"amendment\": \"newtext\"\n  }\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/apirest.php/applyMassiveAction/{{itemtype}}/{{massiveAction}}", "host": ["{{baseUrl}}"], "path": ["apirest.php", "applyMassiveAction", "{{itemtype}}", "{{massiveAction}}"] },
+            "description": "Applique une action massive a une liste d'objets."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Cas Speciaux",
+      "item": [
+        {
+          "name": "26 - Download Document",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Session-Token", "value": "{{sessionToken}}", "type": "text" },
+              { "key": "App-Token", "value": "{{appToken}}", "type": "text" }
+            ],
+            "url": { "raw": "{{baseUrl}}/apirest.php/Document/{{documentId}}", "host": ["{{baseUrl}}"], "path": ["apirest.php", "Document", "{{documentId}}"] },
+            "description": "Telecharge un document."
+          },
+          "response": []
+        },
+        {
+          "name": "27 - Get User Picture",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Session-Token", "value": "{{sessionToken}}", "type": "text" },
+              { "key": "App-Token", "value": "{{appToken}}", "type": "text" }
+            ],
+            "url": { "raw": "{{baseUrl}}/apirest.php/User/{{userId}}/Picture", "host": ["{{baseUrl}}"], "path": ["apirest.php", "User", "{{userId}}", "Picture"] },
+            "description": "Recupere la photo de profil d'un utilisateur."
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost/glpi_copie", "type": "string" },
+    { "key": "userToken", "value": "HOHYKSzpL6YfqdRGyQ2UQp9FC2qOd8ZlbekePf6Z", "type": "string" },
+    { "key": "appToken", "value": "aDwUX71hpFvhXyTvmd19R1Y2mL6AX4JSTUE57gKT", "type": "string" },
+    { "key": "sessionToken", "value": "NDBucDd3dlE3L09nMXNETjZ5QTZEMk5ONG5pWXgyNUd4OEpOTDJTcGVIb1lUOTdWRllhdkY3UGJ6MFFvWUg0enphcDdaSzdDT3NCNndCT2IwQTZXalNpTQ==", "type": "string" },
+    { "key": "itemtype", "value": "Computer", "type": "string" },
+    { "key": "subItemtype", "value": "Ticket", "type": "string" },
+    { "key": "itemId", "value": "1", "type": "string" },
+    { "key": "secondItemId", "value": "2", "type": "string" },
+    { "key": "documentId", "value": "1", "type": "string" },
+    { "key": "userId", "value": "2", "type": "string" },
+    { "key": "profileId", "value": "4", "type": "string" },
+    { "key": "entityId", "value": "0", "type": "string" },
+    { "key": "isRecursive", "value": "1", "type": "string" },
+    { "key": "rangeStart", "value": "0", "type": "string" },
+    { "key": "rangeEnd", "value": "49", "type": "string" },
+    { "key": "searchField", "value": "1", "type": "string" },
+    { "key": "searchType", "value": "contains", "type": "string" },
+    { "key": "searchValue", "value": "test", "type": "string" },
+    { "key": "massiveAction", "value": "MassiveAction:add_note", "type": "string" },
+    { "key": "userEmail", "value": "admin@example.com", "type": "string" },
+    { "key": "passwordResetToken", "value": "replace-me", "type": "string" },
+    { "key": "newPassword", "value": "ChangeMe123!", "type": "string" }
+  ]
+}

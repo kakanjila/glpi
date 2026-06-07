@@ -1,0 +1,12 @@
+# CORS — autorise les appels depuis l'app React en local
+<IfModule mod_headers.c>
+    Header always set Access-Control-Allow-Origin "*"
+    Header always set Access-Control-Allow-Methods "GET, POST, PUT, PATCH, DELETE, OPTIONS"
+    Header always set Access-Control-Allow-Headers "Content-Type, Authorization, Session-Token, App-Token"
+    Header always set Access-Control-Max-Age "3600"
+</IfModule>
+
+# Répondre 200 aux preflight OPTIONS sans passer par PHP
+RewriteEngine On
+RewriteCond %{REQUEST_METHOD} OPTIONS
+RewriteRule ^ - [R=200,L]
